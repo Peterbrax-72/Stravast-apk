@@ -103,31 +103,73 @@
     var msg = e.code === 1 ? 'permission denied. Allow location for Trailblaze in phone settings' : e.code === 2 ? 'position unavailable' : 'timed out, retrying';
     setGps(msg, 'bad');
   }
-  function onFix(pos) {
-    var c = pos.coords;
-    var fix = { lat: c.latitude, lon: c.longitude, alt: c.altitude, acc: c.accuracy, t: pos.timestamp || Date.now() };
-    var q = c.accuracy <= 12 ? 'good' : c.accuracy <= 30 ? '' : 'bad';
-    setGps('±' + Math.round(c.accuracy) + ' m ' + (c.accuracy <= 12 ? '(strong)' : c.accuracy <= 30 ? '(ok)' : '(weak)'), q);
+  var NATIVE = typeof window.TBNative !== 'undefined';
+  var pollTimer = null;
+
+  function showFix(fix) {
+    var acc = fix.acc == null ? 99 : fix.acc;
+    var q = acc <= 12 ? 'good' : acc <= 30 ? '' : 'bad';
+    setGps('±' + Math.round(acc) + ' m ' + (acc <= 12 ? '(strong)' : acc <= 30 ? '(ok)' : '(weak)') + (NATIVE && rec.state !== 'idle' ? ' · background tracking on' : ''), q);
     var ll = [fix.lat, fix.lon];
     if (!meMarker) meMarker = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(mainMap);
     else meMarker.setLatLng(ll);
-    if (rec.state === 'idle') { mainMap.setView(ll, Math.max(mainMap.getZoom(), 16)); return; }
-    if (rec.state !== 'running') { mainMap.panTo(ll); return; }
+    return ll;
+  }
 
+  function onFix(pos) {
+    var c = pos.coords;
+    var fix = { lat: c.latitude, lon: c.longitude, alt: c.altitude, acc: c.accuracy, t: pos.timestamp || Date.now() };
+    var ll = showFix(fix);
+    if (rec.state === 'idle') { mainMap.setView(ll, Math.max(mainMap.getZoom(), 16)); return; }
+    if (NATIVE) return; // the native service supplies fixes while recording
+    if (rec.state !== 'running') { mainMap.panTo(ll); return; }
+    handleFix(fix, false);
+  }
+
+  /* Process one fix. quiet=true skips the heavy stats/UI refresh (used when catching up on a batch). */
+  function handleFix(fix, quiet) {
     var prev = rec.nextBrk ? null : rec.points[rec.points.length - 1];
     var r = TB.acceptFix(prev, fix, rec.type);
-    if (!r.ok) return;
-    var pt = { lat: +fix.lat.toFixed(6), lon: +fix.lon.toFixed(6), t: fix.t, acc: Math.round(fix.acc) };
+    if (!r.ok) return false;
+    var pt = { lat: +fix.lat.toFixed(6), lon: +fix.lon.toFixed(6), t: fix.t, acc: Math.round(fix.acc == null ? 10 : fix.acc) };
     if (fix.alt != null && isFinite(fix.alt)) pt.alt = Math.round(fix.alt * 10) / 10;
     if (rec.nextBrk && rec.points.length) pt.brk = true;
     rec.nextBrk = false;
     rec.points.push(pt);
-    routeLine.addLatLng(ll);
-    mainMap.panTo(ll);
+    routeLine.addLatLng([fix.lat, fix.lon]);
+    if (!quiet) refreshAfterFixes();
+    return true;
+  }
+  function refreshAfterFixes() {
+    var last = rec.points[rec.points.length - 1];
+    if (last) mainMap.panTo([last.lat, last.lon]);
     rec.stats = TB.computeStats(rec.points, rec.type);
     renderLive();
     announceKm();
-    if (rec.points.length % 10 === 0) persistRec();
+    var now = Date.now();
+    if (!refreshAfterFixes.last || now - refreshAfterFixes.last > 10000) { refreshAfterFixes.last = now; persistRec(); }
+  }
+
+  /* ---- native background tracking (Android foreground service) ---- */
+  function nativeStart() {
+    if (!NATIVE) return;
+    try { if (!TBNative.running()) TBNative.start(); } catch (e) { toast('Background tracking could not start'); }
+    if (!pollTimer) pollTimer = setInterval(pollNative, 1000);
+  }
+  function nativeStop() {
+    if (!NATIVE) return;
+    try { TBNative.stop(); } catch (e) {}
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+  function pollNative() {
+    if (!NATIVE || rec.state === 'idle') return;
+    var arr = [];
+    try { arr = JSON.parse(TBNative.drain()); } catch (e) { return; }
+    if (!arr.length) return;
+    var added = 0;
+    arr.forEach(function (f) { if (rec.state === 'running' && handleFix(f, true)) added++; });
+    showFix(arr[arr.length - 1]);
+    if (added) refreshAfterFixes();
   }
 
   function announceKm() {
@@ -175,18 +217,18 @@
   }
   function wakeOff() { try { if (rec.wake) rec.wake.release(); } catch (e) {} rec.wake = null; }
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && rec.state === 'running') wakeOn();
+    if (document.visibilityState === 'visible' && rec.state === 'running') { wakeOn(); pollNative(); }
   });
 
   $('btnStart').onclick = function () {
     rec.state = 'running'; rec.type = curType; rec.start = Date.now(); rec.points = []; rec.nextBrk = false; rec.lastKm = 0; rec.stats = null;
     routeLine.setLatLngs([]);
-    renderLive(); setButtons(); startWatch(); wakeOn(); persistRec();
+    renderLive(); setButtons(); startWatch(); nativeStart(); wakeOn(); persistRec();
     toast(A[curType].label + ' started');
   };
   $('btnPause').onclick = function () {
     if (rec.state === 'running') { rec.state = 'paused'; toast('Paused'); }
-    else { rec.state = 'running'; rec.nextBrk = true; toast('Resumed'); }
+    else { rec.state = 'running'; rec.nextBrk = true; nativeStart(); toast('Resumed'); }
     setButtons(); persistRec();
   };
   $('btnFinish').onclick = function () {
@@ -198,7 +240,7 @@
   };
 
   function resetRec() {
-    stopWatch(); wakeOff();
+    stopWatch(); nativeStop(); wakeOff();
     rec.state = 'idle'; rec.points = []; rec.stats = null; rec.nextBrk = false;
     routeLine.setLatLngs([]); clearRec(); renderLive(); setButtons(); startWatch();
   }

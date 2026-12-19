@@ -12,6 +12,9 @@ Optional signing secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`
 ## Test the logic locally
 `node tests/core.test.js`
 
-## Known limits (v0.1)
-- Tracking runs while the app is open on screen (screen is kept on). A background foreground-service tracker is the next step.
+## Background tracking
+On Android a foreground service (LocationService) keeps collecting GPS fixes while the screen is off or the app is in the background. A "Trailblaze is recording" notification shows while it runs. The web UI reads the fixes through `window.TBNative` (see store/android/MainActivity.kt). On first launch allow location (choose "While using the app" or "Precise") and notifications.
+
+## Known limits (v0.2)
+- Some phones (Xiaomi, Tecno, Infinix, Samsung) kill background apps aggressively. If tracks have gaps, set battery use for Trailblaze to "Unrestricted".
 - Map tiles need internet; the route and stats are recorded offline.

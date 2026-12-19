@@ -35,7 +35,7 @@ jobs:
 
       - name: Check required files
         run: |
-          for f in ui/index.html ui/app.js ui/core.js src-tauri/icons/icon.png src-tauri/tauri.conf.json store/android/patch-android.py; do
+          for f in ui/index.html ui/app.js ui/core.js src-tauri/icons/icon.png src-tauri/tauri.conf.json store/android/patch-android.py store/android/MainActivity.kt store/android/LocationService.kt; do
             [ -f "$f" ] || { echo "::error::Missing file: $f"; exit 1; }
           done
 
