@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f1115">
+<title>Trailblaze</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main>
+    <!-- RECORD -->
+    <section id="tab-record" class="tab active">
+      <div id="typeBar" class="typebar"></div>
+      <div id="map" class="map"></div>
+      <div id="gpsStatus" class="gps">GPS: waiting</div>
+
+      <div id="liveStats" class="live">
+        <div class="big"><span id="sDist">0.00</span><small id="sDistU">km</small></div>
+        <div class="row">
+          <div><b id="sTime">0:00</b><small>Moving time</small></div>
+          <div><b id="sPace">--:--</b><small id="sPaceL">Pace /km</small></div>
+          <div><b id="sElev">0</b><small>Climb m</small></div>
+        </div>
+        <div id="driveExtra" class="row hidden">
+          <div><b id="sMax">0</b><small>Max km/h</small></div>
+          <div><b id="sAvg">0</b><small>Avg km/h</small></div>
+          <div><b id="sFuel">0.00</b><small id="sFuelL">Fuel cost</small></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btnStart" class="primary">START</button>
+        <button id="btnPause" class="secondary hidden">PAUSE</button>
+        <button id="btnFinish" class="danger hidden">FINISH</button>
+      </div>
+    </section>
+
+    <!-- ACTIVITIES -->
+    <section id="tab-feed" class="tab">
+      <h2>Activities</h2>
+      <div id="weekCard" class="card"></div>
+      <div id="feed"></div>
+      <div class="rowbtn">
+        <button id="btnImport" class="secondary small">Import GPX</button>
+        <input id="gpxFile" type="file" accept=".gpx,application/gpx+xml,text/xml" class="hidden">
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section id="tab-stats" class="tab">
+      <h2>Stats</h2>
+      <div id="statTotals" class="grid"></div>
+      <div class="card"><h3>Last 8 weeks (km)</h3><div id="weekChart" class="chart"></div></div>
+      <div class="card"><h3>By activity</h3><div id="byType"></div></div>
+      <div class="card"><h3>Personal bests</h3><div id="bests"></div></div>
+    </section>
+
+    <!-- AWARDS -->
+    <section id="tab-awards" class="tab">
+      <h2>Awards</h2>
+      <div id="awardCount" class="muted"></div>
+      <div id="awardGrid" class="awards"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab">
+      <h2>Settings</h2>
+      <div class="card">
+        <label>Units
+          <select id="setUnit"><option value="km">Kilometres</option><option value="mi">Miles</option></select>
+        </label>
+        <label>Weekly distance goal (km, walk/run/hike/ride)
+          <input id="setGoal" type="number" min="0" step="1">
+        </label>
+        <label>Your name (shown on share text)
+          <input id="setName" type="text" maxlength="40">
+        </label>
+      </div>
+      <div class="card">
+        <h3>Driving</h3>
+        <label>Fuel economy (km per litre)
+          <input id="setKmL" type="number" min="1" step="0.5">
+        </label>
+        <label>Fuel price per litre
+          <input id="setPrice" type="number" min="0" step="0.1">
+        </label>
+        <label>Currency label
+          <input id="setCur" type="text" maxlength="6">
+        </label>
+      </div>
+      <div class="card">
+        <label class="check"><input id="setKeepAwake" type="checkbox"> Keep screen on while recording</label>
+        <label class="check"><input id="setVoice" type="checkbox"> Voice announcements each kilometre</label>
+      </div>
+      <div class="card">
+        <button id="btnExportAll" class="secondary">Back up all data (JSON)</button>
+        <button id="btnWipe" class="danger">Delete all activities</button>
+        <p class="muted">All data stays on this phone. Nothing is uploaded.</p>
+      </div>
+      <p class="muted center">Trailblaze · map data © OpenStreetMap contributors</p>
+    </section>
+  </main>
+
+  <nav id="tabs">
+    <button data-tab="record" class="on"><i>●</i>Record</button>
+    <button data-tab="feed"><i>☰</i>Activities</button>
+    <button data-tab="stats"><i>📊</i>Stats</button>
+    <button data-tab="awards"><i>🏆</i>Awards</button>
+    <button data-tab="settings"><i>⚙</i>Settings</button>
+  </nav>
+</div>
+
+<!-- Activity detail -->
+<div id="detail" class="overlay hidden">
+  <div class="sheet">
+    <button id="detailClose" class="x">✕</button>
+    <input id="detailName" class="title-input" maxlength="60">
+    <div id="detailMap" class="map small"></div>
+    <div id="detailStats" class="grid"></div>
+    <div id="detailRecs"></div>
+    <div id="detailSplits" class="card"></div>
+    <div class="rowbtn">
+      <button id="btnGpx" class="secondary small">Export GPX</button>
+      <button id="btnShare" class="secondary small">Share</button>
+      <button id="btnDelete" class="danger small">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Celebration -->
+<div id="celebrate" class="overlay hidden">
+  <canvas id="confetti"></canvas>
+  <div class="sheet center">
+    <div id="celeTitle" class="cele-title">Nice work!</div>
+    <div id="celeList"></div>
+    <button id="celeClose" class="primary">Awesome</button>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
