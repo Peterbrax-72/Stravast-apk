@@ -1,4 +1,4 @@
-/* Trailblaze app - UI + recording. Data stays on device (localStorage). */
+/* Stravast app - UI + recording. Data stays on device (localStorage). */
 (function () {
   'use strict';
   var A = TB.ACTIVITIES;
@@ -100,7 +100,7 @@
     if (rec.watchId != null) { navigator.geolocation.clearWatch(rec.watchId); rec.watchId = null; }
   }
   function onGeoErr(e) {
-    var msg = e.code === 1 ? 'permission denied. Allow location for Trailblaze in phone settings' : e.code === 2 ? 'position unavailable' : 'timed out, retrying';
+    var msg = e.code === 1 ? 'permission denied. Allow location for Stravast in phone settings' : e.code === 2 ? 'position unavailable' : 'timed out, retrying';
     setGps(msg, 'bad');
   }
   var NATIVE = typeof window.TBNative !== 'undefined';
@@ -383,7 +383,7 @@
     save(); $('detail').classList.add('hidden'); renderFeed();
   };
   function shareText(a) {
-    return (S().name ? S().name + ': ' : '') + a.name + ' - ' + TB.fmtDist(a.distance, S().unit) + ' in ' + TB.fmtDuration(a.moving) + ' with Trailblaze';
+    return (S().name ? S().name + ': ' : '') + a.name + ' - ' + TB.fmtDist(a.distance, S().unit) + ' in ' + TB.fmtDuration(a.moving) + ' with Stravast';
   }
   $('btnShare').onclick = function () {
     var t = shareText(detailAct);
@@ -480,7 +480,7 @@
   bindSetting('setUnit', 'unit'); bindSetting('setGoal', 'goal', true); bindSetting('setName', 'name');
   bindSetting('setKmL', 'kmL', true); bindSetting('setPrice', 'price', true); bindSetting('setCur', 'cur');
   bindSetting('setKeepAwake', 'keepAwake', false, true); bindSetting('setVoice', 'voice', false, true);
-  $('btnExportAll').onclick = function () { exportFile('trailblaze-backup.json', JSON.stringify(data), 'application/json'); };
+  $('btnExportAll').onclick = function () { exportFile('stravast-backup.json', JSON.stringify(data), 'application/json'); };
   $('btnWipe').onclick = function () {
     if (!confirm('Delete ALL activities and awards? This cannot be undone.')) return;
     data.activities = []; data.awards = {}; save(); toast('All activities deleted');

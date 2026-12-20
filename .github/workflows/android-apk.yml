@@ -74,20 +74,20 @@ jobs:
             PASS="$KS_PASS"; ALIAS="$KS_ALIAS"
           else
             echo "No signing secrets set - using a throwaway key (APK installs, but cannot update over a differently signed build)."
-            PASS=trailblaze; ALIAS=trailblaze
+            PASS=stravast; ALIAS=stravast
             keytool -genkeypair -keystore release.jks -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$PASS" -keypass "$PASS" -dname "CN=Trailblaze"
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=Stravast"
           fi
           "$BT/zipalign" -f -p 4 "$UNSIGNED" aligned.apk
           "$BT/apksigner" sign --ks release.jks --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
-            --out Trailblaze-Android.apk aligned.apk
-          "$BT/apksigner" verify Trailblaze-Android.apk
-          ls -lh Trailblaze-Android.apk
+            --out Stravast-Android.apk aligned.apk
+          "$BT/apksigner" verify Stravast-Android.apk
+          ls -lh Stravast-Android.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Trailblaze-Android
-          path: Trailblaze-Android.apk
+          name: Stravast-Android
+          path: Stravast-Android.apk
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
@@ -95,6 +95,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Trailblaze $TAG" --notes "Android APK"
-          gh release upload "$TAG" Trailblaze-Android.apk --clobber
-          echo "APK: https://github.com/${{ github.repository }}/releases/download/$TAG/Trailblaze-Android.apk" >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Stravast $TAG" --notes "Android APK"
+          gh release upload "$TAG" Stravast-Android.apk --clobber
+          echo "APK: https://github.com/${{ github.repository }}/releases/download/$TAG/Stravast-Android.apk" >> "$GITHUB_STEP_SUMMARY"

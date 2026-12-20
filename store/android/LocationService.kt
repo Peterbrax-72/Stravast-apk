@@ -42,7 +42,7 @@ class LocationService : Service(), LocationListener {
 
   @SuppressLint("MissingPermission")
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val channelId = "trailblaze_rec"
+    val channelId = "stravast_rec"
     if (Build.VERSION.SDK_INT >= 26) {
       val ch = NotificationChannel(channelId, "Recording", NotificationManager.IMPORTANCE_LOW)
       (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(ch)
@@ -52,7 +52,7 @@ class LocationService : Service(), LocationListener {
       this, 0, launch, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
     )
     val notif: Notification = NotificationCompat.Builder(this, channelId)
-      .setContentTitle("Trailblaze is recording")
+      .setContentTitle("Stravast is recording")
       .setContentText("Tap to return to your activity")
       .setSmallIcon(applicationInfo.icon)
       .setOngoing(true)

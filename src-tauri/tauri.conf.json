@@ -1,15 +1,15 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Trailblaze",
+  "productName": "Stravast",
   "version": "0.1.0",
-  "identifier": "com.trailblaze.app",
+  "identifier": "com.stravast.app",
   "build": {
     "frontendDist": "../ui"
   },
   "app": {
     "withGlobalTauri": false,
     "windows": [
-      { "title": "Trailblaze", "width": 420, "height": 860 }
+      { "title": "Stravast", "width": 420, "height": 860 }
     ],
     "security": { "csp": null }
   },

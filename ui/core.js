@@ -1,4 +1,4 @@
-/* Trailblaze core logic - pure functions, no DOM. Works in browser (window.TB) and Node (module.exports). */
+/* Stravast core logic - pure functions, no DOM. Works in browser (window.TB) and Node (module.exports). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.TB = factory();
@@ -102,7 +102,7 @@
   function esc(s) { return String(s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
   function toGPX(act) {
     var out = ['<?xml version="1.0" encoding="UTF-8"?>',
-      '<gpx version="1.1" creator="Trailblaze" xmlns="http://www.topografix.com/GPX/1/1">',
+      '<gpx version="1.1" creator="Stravast" xmlns="http://www.topografix.com/GPX/1/1">',
       '<metadata><name>' + esc(act.name) + '</name><time>' + new Date(act.start).toISOString() + '</time></metadata>',
       '<trk><name>' + esc(act.name) + '</name><type>' + esc(act.type) + '</type><trkseg>'];
     act.points.forEach(function (p, i) {
