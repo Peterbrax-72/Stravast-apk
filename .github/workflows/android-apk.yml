@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional: create/update a GitHub Release with this tag (e.g. v0.1.0)"
+        description: "Optional: publish a GitHub Release with this tag (e.g. v0.1.0)"
         required: false
   push:
     tags: ["v*"]
@@ -12,9 +12,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -31,13 +36,22 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
       - uses: android-actions/setup-android@v3
 
       - name: Check required files
         run: |
-          for f in ui/index.html ui/app.js ui/core.js src-tauri/icons/icon.png src-tauri/tauri.conf.json store/android/patch-android.py store/android/MainActivity.kt store/android/LocationService.kt; do
-            [ -f "$f" ] || { echo "::error::Missing file: $f"; exit 1; }
+          missing=0
+          for f in ui/index.html ui/app.js ui/core.js ui/style.css ui/vendor/leaflet.js \
+                   src-tauri/icons/icon.png src-tauri/tauri.conf.json src-tauri/Cargo.toml \
+                   src-tauri/src/lib.rs src-tauri/src/main.rs src-tauri/build.rs \
+                   store/android/patch-android.py store/android/MainActivity.kt store/android/LocationService.kt; do
+            if [ ! -f "$f" ]; then echo "::error::Missing file: $f"; missing=1; fi
           done
+          [ "$missing" = 0 ] || exit 1
 
       - name: Install dependencies
         run: npm install --include=dev
@@ -47,6 +61,7 @@ jobs:
 
       - name: Set up NDK
         run: |
+          [ -n "$ANDROID_NDK_LATEST_HOME" ] || { echo "::error::NDK not found on runner"; exit 1; }
           echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
 
@@ -66,19 +81,27 @@ jobs:
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -e
-          UNSIGNED=$(find src-tauri/gen/android -name "*-unsigned.apk" | head -n1)
-          [ -n "$UNSIGNED" ] || { echo "::error::No unsigned APK found"; find src-tauri/gen/android -name "*.apk"; exit 1; }
+          APK=$(find src-tauri/gen/android -path "*outputs/apk*" -name "*unsigned.apk" | head -n1)
+          if [ -z "$APK" ]; then
+            APK=$(find src-tauri/gen/android -path "*outputs/apk*" -name "*.apk" | head -n1)
+          fi
+          if [ -z "$APK" ]; then
+            echo "::error::No APK was produced. Files found:"
+            find src-tauri/gen/android -name "*.apk" -o -name "*.aab"
+            exit 1
+          fi
+          echo "Using $APK"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
           if [ -n "$KS_B64" ]; then
             echo "$KS_B64" | base64 -d > release.jks
             PASS="$KS_PASS"; ALIAS="$KS_ALIAS"
           else
-            echo "No signing secrets set - using a throwaway key (APK installs, but cannot update over a differently signed build)."
-            PASS=stravast; ALIAS=stravast
+            echo "No signing secrets set: using a throwaway key. The APK installs, but cannot update over a build signed with a different key."
+            PASS=stravast123; ALIAS=stravast
             keytool -genkeypair -keystore release.jks -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass "$PASS" -keypass "$PASS" -dname "CN=Stravast"
           fi
-          "$BT/zipalign" -f -p 4 "$UNSIGNED" aligned.apk
+          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
           "$BT/apksigner" sign --ks release.jks --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
             --out Stravast-Android.apk aligned.apk
           "$BT/apksigner" verify Stravast-Android.apk
@@ -89,6 +112,17 @@ jobs:
           name: Stravast-Android
           path: Stravast-Android.apk
 
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-diagnostics
+          if-no-files-found: ignore
+          path: |
+            src-tauri/gen/android/app/src/main/AndroidManifest.xml
+            src-tauri/gen/android/app/src/main/java/**/*.kt
+            src-tauri/gen/android/app/build/reports/**
+
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
         env:
@@ -97,4 +131,7 @@ jobs:
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Stravast $TAG" --notes "Android APK"
           gh release upload "$TAG" Stravast-Android.apk --clobber
-          echo "APK: https://github.com/${{ github.repository }}/releases/download/$TAG/Stravast-Android.apk" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Stravast APK"
+            echo "https://github.com/${{ github.repository }}/releases/download/$TAG/Stravast-Android.apk"
+          } >> "$GITHUB_STEP_SUMMARY"

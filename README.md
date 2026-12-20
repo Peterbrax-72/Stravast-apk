@@ -2,12 +2,15 @@
 
 Offline-first activity tracker (Tauri v2 + Leaflet/OpenStreetMap). Records walk, run, hike, ride and drive, with distance, pace/speed, climb, splits, goals, stats, awards and GPX import/export. Driving mode shows speed, max speed and a fuel cost estimate.
 
-## Build the APK
-1. Create a GitHub repo, put these files at the root, commit and push.
-2. Actions tab > "Android APK" > Run workflow (or push a `v0.1.0` tag to also publish a Release).
-3. Download the `Stravast-Android` artifact, copy the APK to your phone and install it.
+## Build the APK (GitHub Actions)
+1. Create a new GitHub repo, put these files at the root (keep `.github/workflows/android-apk.yml` in place), commit and push.
+2. Open the repo's **Actions** tab > **Android APK** > **Run workflow**. The build takes roughly 10 to 20 minutes the first time.
+3. When it finishes, open the run and download the **Stravast-Android** artifact (a zip containing `Stravast-Android.apk`). Copy the APK to your phone and install it (allow "Install unknown apps").
+4. To get a permanent download link, run the workflow with a `release_tag` such as `v0.2.0`, or push a tag starting with `v`. The link appears in the run summary.
 
-Optional signing secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`. Without them a throwaway key is used.
+If a run fails, open the red step, copy the last error lines and send them. A failed run also uploads an `android-diagnostics` artifact.
+
+Optional signing secrets (Settings > Secrets and variables > Actions): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`. Without them a throwaway key is used, so you must uninstall before installing a build signed with a different key.
 
 ## Test the logic locally
 `node tests/core.test.js`
