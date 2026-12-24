@@ -46,4 +46,21 @@ tpl = pathlib.Path("store/android/MainActivity.kt").read_text().replace("__PACKA
 main.write_text(tpl)
 svc_tpl = pathlib.Path("store/android/LocationService.kt").read_text().replace("__PACKAGE__", pkg)
 (main.parent / "LocationService.kt").write_text(svc_tpl)
+# ---- launcher icons: replace the default Tauri icons with Stravast's ----
+import shutil
+res_src = pathlib.Path("store/android/res")
+res_dst = root / "res"
+if not res_src.is_dir():
+    sys.exit("::error::store/android/res is missing (run store/android/make-icons.py)")
+removed = 0
+for pat in ["mipmap-*/ic_launcher*", "drawable*/ic_launcher*", "values/ic_launcher*"]:
+    for f in res_dst.glob(pat):
+        if f.is_file():
+            f.unlink(); removed += 1
+shutil.copytree(res_src, res_dst, dirs_exist_ok=True)
+leftover = [str(f) for f in res_dst.glob("mipmap-*/ic_launcher*.webp")]
+if leftover:
+    sys.exit("::error::Default launcher icons still present: " + ", ".join(leftover))
+print(f"Launcher icons replaced (removed {removed} default files, copied {sum(1 for _ in res_src.rglob('*') if _.is_file())})")
+
 print(f"Patched manifest, MainActivity and LocationService ({pkg})")
