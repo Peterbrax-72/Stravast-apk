@@ -430,7 +430,7 @@
     var cells = [
       [acts.length, 'Activities'], [TB.fmtDist(all.d, S().unit), 'Total distance'],
       [Math.round(all.m / 3600 * 10) / 10 + ' h', 'Moving time'], [Math.round(s.gain) + ' m', 'Total climb'],
-      [s.streak + ' days', 'Best streak'], [Object.keys(data.awards || {}).length + '/' + TB.AWARDS.length, 'Awards']
+      [s.streak + ' days', 'Best streak'], [Object.keys(TB.earnedAwards(acts, S().goal)).length + '/' + TB.AWARDS.length, 'Awards']
     ];
     $('statTotals').innerHTML = cells.map(function (c) { return '<div><b>' + c[0] + '</b><small>' + c[1] + '</small></div>'; }).join('');
 
